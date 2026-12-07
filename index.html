@@ -170,14 +170,8 @@
 <div id="noviLokalModal" class="modal">
     <div class="modal-content" style="max-width:500px;">
         <div class="modal-header"><h3 id="lokalModalTitle">Novi lokal</h3><button onclick="closeModal('noviLokalModal')" style="font-size:28px;background:none;border:none;">&times;</button></div>
-        <div class="form-group">
-            <label>Naziv lokala:</label>
-            <input type="text" id="lokalNaziv" class="search-input" placeholder="npr. Restoran Centar">
-        </div>
-        <div class="form-group">
-            <label>Šifra za zaključavanje (opcionalno):</label>
-            <input type="text" id="lokalSifra" class="search-input" placeholder="npr. 1234" autocomplete="off">
-        </div>
+        <div class="form-group"><label>Naziv lokala:</label><input type="text" id="lokalNaziv" class="search-input" placeholder="npr. Restoran Centar"></div>
+        <div class="form-group"><label>Šifra za zaključavanje (opcionalno):</label><input type="text" id="lokalSifra" class="search-input" placeholder="npr. 1234" autocomplete="off"></div>
         <div id="lokalSifraInfo" style="margin-bottom:12px;"></div>
         <button onclick="sacuvajLokal()" class="btn btn-success" style="width:100%;padding:12px;">💾 Sačuvaj</button>
     </div>
@@ -188,10 +182,7 @@
     <div class="modal-content" style="max-width:450px;">
         <div class="modal-header"><h3 id="sifraModalTitle">🔒 Unesi šifru</h3><button onclick="closeModal('sifraModal')" style="font-size:28px;background:none;border:none;">&times;</button></div>
         <div id="sifraModalInfo" style="margin-bottom:12px;"></div>
-        <div class="form-group">
-            <label>Šifra lokala:</label>
-            <input type="password" id="sifraUnos" class="search-input" placeholder="Unesi šifru" autocomplete="off" onkeypress="if(event.key==='Enter') potvrdiSifru()">
-        </div>
+        <div class="form-group"><label>Šifra lokala:</label><input type="password" id="sifraUnos" class="search-input" placeholder="Unesi šifru" autocomplete="off" onkeypress="if(event.key==='Enter') potvrdiSifru()"></div>
         <div style="display:flex;gap:10px;">
             <button onclick="closeModal('sifraModal')" class="btn btn-secondary" style="flex:1;padding:12px;">Otkaži</button>
             <button onclick="potvrdiSifru()" class="btn btn-success" style="flex:1;padding:12px;">🔓 Otključaj</button>
@@ -407,7 +398,6 @@ function saveLocal() { localStorage.setItem('popis_data', JSON.stringify(data));
 function migrateData() {
     if (!data) data = { cjenovnik: [], lokali: [] };
     if (!data.cjenovnik) data.cjenovnik = [];
-    // FIX: sanitizuj cijene u cjenovniku (može biti string/undefined iz starih podataka)
     data.cjenovnik.forEach(a => {
         if (!a.aliasi) a.aliasi = [];
         a.cijena = Number(a.cijena) || 0;
@@ -433,17 +423,9 @@ function migrateData() {
         const stariPopisi = data.popisi;
         if (!data.lokali) data.lokali = [];
         let lokal1 = data.lokali.find(l => l.naziv === 'Lokal 1');
-        if (!lokal1) {
-            lokal1 = { id: generisiId(), naziv: 'Lokal 1', popisi: [], sifra: '' };
-            data.lokali.push(lokal1);
-        }
+        if (!lokal1) { lokal1 = { id: generisiId(), naziv: 'Lokal 1', popisi: [], sifra: '' }; data.lokali.push(lokal1); }
         stariPopisi.forEach(p => {
-            lokal1.popisi.push({
-                mesec: p.mesec, godina: p.godina, sektor: p.sektor,
-                bezCijena: false,
-                artikli: p.artikli || [],
-                datumKreiranja: p.datumKreiranja || new Date().toLocaleString('hr')
-            });
+            lokal1.popisi.push({ mesec: p.mesec, godina: p.godina, sektor: p.sektor, bezCijena: false, artikli: p.artikli || [], datumKreiranja: p.datumKreiranja || new Date().toLocaleString('hr') });
         });
         delete data.popisi;
     }
@@ -471,17 +453,14 @@ function parseBroj(val) {
     str = str.replace(/[€%\s]/g, '');
     str = str.replace(/[−–—]/g, '-');
     str = str.replace(/^\+/, '');
-    if (str.includes('.') && str.includes(',')) {
-        str = str.replace(/\./g, '').replace(',', '.');
-    } else {
-        str = str.replace(',', '.');
-    }
+    if (str.includes('.') && str.includes(',')) str = str.replace(/\./g, '').replace(',', '.');
+    else str = str.replace(',', '.');
     const num = parseFloat(str);
     return isNaN(num) ? 0 : num;
 }
 function toStr(val) { return (val === null || val === undefined) ? '' : val.toString(); }
 function formatBroj(n) { if (n === 0 || !n) return '0'; return n.toLocaleString('hr-HR', { maximumFractionDigits: 3 }); }
-function toNum(v) { const n = Number(v); return isNaN(n) ? 0 : n; } // FIX: siguran broj
+function toNum(v) { const n = Number(v); return isNaN(n) ? 0 : n; }
 
 function nadjiCijenu(naziv) {
     if (!naziv) return null;
@@ -504,7 +483,7 @@ function izracunajUkupnoPopis(p) {
     (p.artikli || []).forEach(a => {
         if (a.iskljucen) return;
         const kol = toNum(a.visak) - toNum(a.manjak);
-        uk += kol * toNum(a.cijena); // FIX: Number() umjesto direktnog množenja
+        uk += kol * toNum(a.cijena);
     });
     return uk;
 }
@@ -629,10 +608,8 @@ function pokusajZakljucaj(id) {
             const akcija = prompt(`Lokal "${lokal.naziv}" ima šifru.\n\nUkucaj:\n• "ukloni" — ukloni šifru\n• "promijeni" — nova šifra\n• bilo šta drugo — otkaži`);
             if (akcija === null) return;
             const a = akcija.trim().toLowerCase();
-            if (a === 'ukloni') {
-                lokal.sifra = ''; delete otkljucaniLokali[id];
-                saveToCloud(); renderMain(); alert('✅ Šifra uklonjena.');
-            } else if (a === 'promijeni') {
+            if (a === 'ukloni') { lokal.sifra = ''; delete otkljucaniLokali[id]; saveToCloud(); renderMain(); alert('✅ Šifra uklonjena.'); }
+            else if (a === 'promijeni') {
                 const novaSifra = prompt('Unesi novu šifru:');
                 if (novaSifra === null || novaSifra.trim() === '') return;
                 lokal.sifra = novaSifra.trim(); delete otkljucaniLokali[id];
@@ -765,11 +742,10 @@ function toggleBezCijenaNovi(checked) {
     updateDugmadNovi();
     if (!trenutniPopis) return;
     trenutniPopis.artikli.forEach(a => {
-        if (checked) {
-            a.cijena = 0; a.vrijednost = 0; a.pronadjena = true;
-        } else {
+        if (checked) { a.cijena = 0; a.vrijednost = 0; a.pronadjena = true; }
+        else {
             const cj = nadjiCijenu(a.naziv);
-            if (cj) { a.cijena = toNum(cj.cijena); a.pronadjena = true; } // FIX
+            if (cj) { a.cijena = toNum(cj.cijena); a.pronadjena = true; }
             else { a.cijena = 0; a.pronadjena = false; }
             a.kolicina = (a.visak || 0) - (a.manjak || 0);
             a.vrijednost = a.kolicina * a.cijena;
@@ -778,10 +754,7 @@ function toggleBezCijenaNovi(checked) {
     renderPreviewNovi();
 }
 function showNoviPopisZaSektor(sektor) {
-    zatraziSifru(aktivniLokalId, 'noviPopis', () => {
-        showNoviPopis();
-        document.getElementById('noviSektor').value = sektor;
-    });
+    zatraziSifru(aktivniLokalId, 'noviPopis', () => { showNoviPopis(); document.getElementById('noviSektor').value = sektor; });
 }
 
 // ==================== OBRADA ZALIJEPLJENOG TEKSTA ====================
@@ -824,13 +797,8 @@ function obradiPaste() {
             const grupa = dijelovi[1] || '';
             const jm = dijelovi[2] || '';
             let manjak, visak;
-            if (dijelovi.length === 4) {
-                manjak = parseBroj(dijelovi[2]);
-                visak = parseBroj(dijelovi[3]);
-            } else {
-                manjak = parseBroj(dijelovi[3]);
-                visak = parseBroj(dijelovi[4]);
-            }
+            if (dijelovi.length === 4) { manjak = parseBroj(dijelovi[2]); visak = parseBroj(dijelovi[3]); }
+            else { manjak = parseBroj(dijelovi[3]); visak = parseBroj(dijelovi[4]); }
             const apsManjak = Math.abs(manjak);
             const apsVisak = Math.abs(visak);
             const kolicina = apsVisak - apsManjak;
@@ -839,19 +807,13 @@ function obradiPaste() {
             let pronadjena = false;
             if (!popisBezCijena) {
                 const cj = nadjiCijenu(naziv);
-                if (cj) {
-                    cijena = toNum(cj.cijena); // FIX: sigurna konverzija
-                    pronadjena = true;
-                }
+                if (cj) { cijena = toNum(cj.cijena); pronadjena = true; }
             } else { pronadjena = true; }
 
             const vrijednost = popisBezCijena ? 0 : kolicina * cijena;
             artikli.push({ naziv, jm, grupa, manjak: apsManjak, visak: apsVisak, kolicina, cijena, vrijednost, pronadjena, iskljucen: false });
         }
-        if (artikli.length === 0) {
-            alert('❌ Nisam mogao da prepoznam nijedan artikal.\n\nProvjeri format:\nNaziv [tab] Grupa [tab] J.M. [tab] Manjak [tab] Višak\n\nili\n\nNaziv [tab] J.M. [tab] Manjak [tab] Višak');
-            return;
-        }
+        if (artikli.length === 0) { alert('❌ Nisam mogao da prepoznam nijedan artikal.'); return; }
         trenutniPopis = { artikli: artikli };
         renderPreviewNovi();
         document.getElementById('dugmadNovi').style.display = 'flex';
@@ -897,17 +859,10 @@ function ucitajExcel(event) {
                 const manjak = idxManjak >= 0 ? Math.abs(parseBroj(row[idxManjak])) : 0;
                 const visak = idxVisak >= 0 ? Math.abs(parseBroj(row[idxVisak])) : 0;
                 const kolicina = visak - manjak;
-                let cijena = 0;
-                let pronadjena = false;
+                let cijena = 0, pronadjena = false;
                 if (!popisBezCijena) {
-                    if (idxCijena >= 0 && row[idxCijena]) {
-                        cijena = parseBroj(row[idxCijena]);
-                        pronadjena = cijena > 0;
-                    }
-                    if (cijena === 0) {
-                        const cj = nadjiCijenu(naziv);
-                        if (cj) { cijena = toNum(cj.cijena); pronadjena = true; } // FIX
-                    }
+                    if (idxCijena >= 0 && row[idxCijena]) { cijena = parseBroj(row[idxCijena]); pronadjena = cijena > 0; }
+                    if (cijena === 0) { const cj = nadjiCijenu(naziv); if (cj) { cijena = toNum(cj.cijena); pronadjena = true; } }
                 } else { pronadjena = true; }
                 const vrijednost = popisBezCijena ? 0 : kolicina * cijena;
                 artikli.push({ naziv, jm, grupa, manjak, visak, kolicina, cijena, vrijednost, pronadjena, iskljucen: false });
@@ -925,6 +880,7 @@ function ucitajExcel(event) {
     reader.readAsBinaryString(file);
 }
 
+// ==================== PREVIEW (OVO JE BIO KRIVAC) ====================
 function renderPreviewNovi() {
     const artikli = trenutniPopis.artikli;
     const bezCijena = popisBezCijena ? 0 : artikli.filter(a => !a.pronadjena && !a.iskljucen).length;
@@ -933,7 +889,7 @@ function renderPreviewNovi() {
     if (popisBezCijena) {
         html += `<div class="info-box info-warning"><strong>🚫 Popis bez cijena</strong> – prikazuju se samo manjak i višak. Cijene se ne računaju.</div>`;
     } else {
-        if (bezCijene > 0) html += `<div class="info-box info-warning"><strong>⚠️ ${bezCijene} artikala bez cijene</strong> – klikni <strong>🔍 Poveži</strong>.</div>`;
+        if (bezCijena > 0) html += `<div class="info-box info-warning"><strong>⚠️ ${bezCijena} artikala bez cijene</strong> – klikni <strong>🔍 Poveži</strong>.</div>`;
         if (saCijenom > 0) html += `<div class="info-box info-success"><strong>✅ ${saCijenom} artikala spremno</strong></div>`;
     }
     html += '<table class="artikal-table" style="font-size:13px;"><thead><tr>';
@@ -956,7 +912,6 @@ function renderPreviewNovi() {
             <td style="color:#28a745;">${formatBroj(a.visak)}</td>
             <td style="font-weight:bold;color:${bojaKolicine};">${a.kolicina > 0 ? '+' : ''}${formatBroj(a.kolicina)}</td>`;
         if (!popisBezCijena) {
-            // FIX: sigurno prikazivanje cijene – Number() spriječava crash kad je cijena string/undefined
             const cijenaSafe = Number(a.cijena) || 0;
             const vrijednostSafe = Number(a.vrijednost) || 0;
             html += `<td>`;
@@ -1038,7 +993,7 @@ function renderPoveziLista() {
     let html = '';
     prikaz.forEach(c => {
         const idxCj = data.cjenovnik.indexOf(c);
-        const cijenaSafe = Number(c.cijena) || 0; // FIX
+        const cijenaSafe = Number(c.cijena) || 0;
         html += `<div class="povezi-item">
             <div style="flex:1; cursor:pointer;" onclick="odaberiArtikal(${idxCj})">
                 <div class="naziv">${c.naziv}</div>
@@ -1056,15 +1011,11 @@ async function odaberiArtikal(idxCj) {
     if (!povezivanjeKontekst) return;
     const cj = data.cjenovnik[idxCj];
     let artikal;
-    if (povezivanjeKontekst.tip === 'novi') {
-        artikal = trenutniPopis.artikli[povezivanjeKontekst.index];
-    } else {
-        const lokal = getLokal(prikazanLokalId);
-        artikal = lokal.popisi[prikazanPopisIndex].artikli[povezivanjeKontekst.index];
-    }
+    if (povezivanjeKontekst.tip === 'novi') { artikal = trenutniPopis.artikli[povezivanjeKontekst.index]; }
+    else { const lokal = getLokal(prikazanLokalId); artikal = lokal.popisi[prikazanPopisIndex].artikli[povezivanjeKontekst.index]; }
     const stariNaziv = artikal.naziv;
     artikal.naziv = cj.naziv;
-    artikal.cijena = toNum(cj.cijena); // FIX
+    artikal.cijena = toNum(cj.cijena);
     artikal.pronadjena = true;
     artikal.kolicina = (artikal.visak || 0) - (artikal.manjak || 0);
     artikal.vrijednost = artikal.kolicina * artikal.cijena;
@@ -1102,12 +1053,8 @@ async function sacuvajEditCjenovnik() {
     if (normalize(naziv) !== normalize(cj.naziv) && !aliasi.some(al => normalize(al) === normalize(cj.naziv))) aliasi.push(cj.naziv);
     cj.naziv = naziv; cj.cijena = cijena; cj.aliasi = aliasi;
     let artikal;
-    if (povezivanjeKontekst.tip === 'novi') {
-        artikal = trenutniPopis.artikli[povezivanjeKontekst.index];
-    } else {
-        const lokal = getLokal(prikazanLokalId);
-        artikal = lokal.popisi[prikazanPopisIndex].artikli[povezivanjeKontekst.index];
-    }
+    if (povezivanjeKontekst.tip === 'novi') { artikal = trenutniPopis.artikli[povezivanjeKontekst.index]; }
+    else { const lokal = getLokal(prikazanLokalId); artikal = lokal.popisi[prikazanPopisIndex].artikli[povezivanjeKontekst.index]; }
     artikal.naziv = naziv; artikal.cijena = cijena; artikal.pronadjena = true;
     artikal.kolicina = (artikal.visak || 0) - (artikal.manjak || 0);
     artikal.vrijednost = artikal.kolicina * artikal.cijena;
@@ -1125,12 +1072,8 @@ async function obrisiArtikalIzCjenovnika() {
     if (!confirm(`⚠️ Obrisati "${cj.naziv}"?`)) return;
     data.cjenovnik.splice(editCjKontekst.idxCj, 1);
     let artikal;
-    if (povezivanjeKontekst.tip === 'novi') {
-        artikal = trenutniPopis.artikli[povezivanjeKontekst.index];
-    } else {
-        const lokal = getLokal(prikazanLokalId);
-        artikal = lokal.popisi[prikazanPopisIndex].artikli[povezivanjeKontekst.index];
-    }
+    if (povezivanjeKontekst.tip === 'novi') { artikal = trenutniPopis.artikli[povezivanjeKontekst.index]; }
+    else { const lokal = getLokal(prikazanLokalId); artikal = lokal.popisi[prikazanPopisIndex].artikli[povezivanjeKontekst.index]; }
     artikal.cijena = 0; artikal.pronadjena = false; artikal.vrijednost = 0;
     await saveToCloud();
     closeModal('editCjenovnikModal');
@@ -1142,12 +1085,8 @@ async function obrisiArtikalIzCjenovnika() {
 async function dodajNoviArtikalIzPovezi() {
     if (!povezivanjeKontekst) return;
     let artikal;
-    if (povezivanjeKontekst.tip === 'novi') {
-        artikal = trenutniPopis.artikli[povezivanjeKontekst.index];
-    } else {
-        const lokal = getLokal(prikazanLokalId);
-        artikal = lokal.popisi[prikazanPopisIndex].artikli[povezivanjeKontekst.index];
-    }
+    if (povezivanjeKontekst.tip === 'novi') { artikal = trenutniPopis.artikli[povezivanjeKontekst.index]; }
+    else { const lokal = getLokal(prikazanLokalId); artikal = lokal.popisi[prikazanPopisIndex].artikli[povezivanjeKontekst.index]; }
     const naziv = prompt('Tačan naziv za cjenovnik:', artikal.naziv);
     if (naziv === null || !naziv.trim()) return;
     const cijenaStr = prompt(`Cijena za "${naziv.trim()}" (€):`, artikal.cijena || '');
@@ -1160,12 +1099,8 @@ async function dodajNoviArtikalIzPovezi() {
         data.cjenovnik[existingIdx].cijena = cijena;
         if (!data.cjenovnik[existingIdx].aliasi) data.cjenovnik[existingIdx].aliasi = [];
         const normOrig = normalize(artikal.naziv);
-        if (normOrig !== normalize(naziv.trim()) && !data.cjenovnik[existingIdx].aliasi.some(al => normalize(al) === normOrig)) {
-            data.cjenovnik[existingIdx].aliasi.push(artikal.naziv);
-        }
-    } else {
-        data.cjenovnik.push({ naziv: naziv.trim(), grupa: artikal.grupa || '', jm: artikal.jm || 'KOM.', cijena, aliasi: [artikal.naziv] });
-    }
+        if (normOrig !== normalize(naziv.trim()) && !data.cjenovnik[existingIdx].aliasi.some(al => normalize(al) === normOrig)) data.cjenovnik[existingIdx].aliasi.push(artikal.naziv);
+    } else { data.cjenovnik.push({ naziv: naziv.trim(), grupa: artikal.grupa || '', jm: artikal.jm || 'KOM.', cijena, aliasi: [artikal.naziv] }); }
     artikal.naziv = naziv.trim(); artikal.cijena = cijena; artikal.pronadjena = true;
     artikal.kolicina = (artikal.visak || 0) - (artikal.manjak || 0);
     artikal.vrijednost = artikal.kolicina * artikal.cijena;
@@ -1193,9 +1128,7 @@ async function sacuvajCijeneICjenovnik() {
     alert(`✅ Sačuvano ${count} cijena!`);
 }
 async function sacuvajNoviPopis() {
-    if (!trenutniPopis || !trenutniPopis.artikli || trenutniPopis.artikli.length === 0) {
-        alert('⚠️ Učitaj Excel ili zalijepi tekst prvo!'); return;
-    }
+    if (!trenutniPopis || !trenutniPopis.artikli || trenutniPopis.artikli.length === 0) { alert('⚠️ Učitaj Excel ili zalijepi tekst prvo!'); return; }
     trenutniPopis.artikli.forEach(a => { a.kolicina = a.visak - a.manjak; a.vrijednost = popisBezCijena ? 0 : a.kolicina * a.cijena; });
     if (!popisBezCijena) {
         const bezCijene = trenutniPopis.artikli.filter(a => a.cijena === 0 && !a.iskljucen);
@@ -1249,7 +1182,7 @@ function renderPopisContent() {
     let ukupnoManjak = 0;
     (p.artikli || []).forEach((a, idx) => {
         const kol = toNum(a.visak) - toNum(a.manjak);
-        const cijena = bezCijena ? 0 : toNum(a.cijena); // FIX
+        const cijena = bezCijena ? 0 : toNum(a.cijena);
         const v = kol * cijena;
         if (!a.iskljucen && !bezCijena) ukupnoManjak += v;
         let redClass = a.iskljucen ? 'red-iskljucen' : '';
@@ -1282,12 +1215,11 @@ async function toggleBezCijenaPostojeci(checked) {
     const lokal = getLokal(prikazanLokalId);
     const p = lokal.popisi[prikazanPopisIndex];
     p.bezCijena = checked;
-    if (checked) {
-        (p.artikli || []).forEach(a => { a.cijena = 0; a.vrijednost = 0; });
-    } else {
+    if (checked) { (p.artikli || []).forEach(a => { a.cijena = 0; a.vrijednost = 0; }); }
+    else {
         (p.artikli || []).forEach(a => {
             const cj = nadjiCijenu(a.naziv);
-            if (cj) { a.cijena = toNum(cj.cijena); a.pronadjena = true; } // FIX
+            if (cj) { a.cijena = toNum(cj.cijena); a.pronadjena = true; }
             else { a.cijena = 0; a.pronadjena = false; }
             a.kolicina = (a.visak || 0) - (a.manjak || 0);
             a.vrijednost = a.kolicina * a.cijena;
@@ -1399,7 +1331,7 @@ function exportPopisPDF() {
     let ukupno = 0;
     (p.artikli || []).forEach(a => {
         const kol = toNum(a.visak) - toNum(a.manjak);
-        const cijena = bezCijena ? 0 : toNum(a.cijena); // FIX
+        const cijena = bezCijena ? 0 : toNum(a.cijena);
         const v = kol * cijena;
         if (!a.iskljucen && !bezCijena) ukupno += v;
         const boja = v < 0 ? '#dc3545' : (v > 0 ? '#28a745' : '#000');
@@ -1415,9 +1347,7 @@ function exportPopisPDF() {
         }
         html += `</tr>`;
     });
-    if (!bezCijena) {
-        html += `<tr style="background:#fff3cd;font-weight:bold;"><td colspan="6" style="border:1px solid #000;padding:6px;text-align:right;">UKUPNO:</td><td style="border:1px solid #000;padding:6px;text-align:right;">${ukupno.toFixed(2)} €</td></tr>`;
-    }
+    if (!bezCijena) html += `<tr style="background:#fff3cd;font-weight:bold;"><td colspan="6" style="border:1px solid #000;padding:6px;text-align:right;">UKUPNO:</td><td style="border:1px solid #000;padding:6px;text-align:right;">${ukupno.toFixed(2)} €</td></tr>`;
     html += '</table>';
     html += `<p style="margin-top:15px;font-size:10px;color:#666;">Datum: ${new Date().toLocaleString('hr')}</p>`;
     const win = window.open('', '_blank');
@@ -1464,26 +1394,21 @@ function renderCjenovnik() {
     const search = (document.getElementById('cjenovnikSearch')?.value || '').toUpperCase();
     const c = document.getElementById('cjenovnikContent');
     let filtered = data.cjenovnik;
-    if (search) {
-        filtered = data.cjenovnik.filter(a => normalize(a.naziv).includes(normalize(search)) || (a.aliasi || []).some(al => normalize(al).includes(normalize(search))));
-    }
+    if (search) { filtered = data.cjenovnik.filter(a => normalize(a.naziv).includes(normalize(search)) || (a.aliasi || []).some(al => normalize(al).includes(normalize(search)))); }
     if (filtered.length === 0) { c.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">Nema artikala.</p>'; return; }
     let html = `<p style="margin-bottom:10px;color:#666;">Ukupno: ${data.cjenovnik.length} artikala</p>`;
     html += '<table class="artikal-table"><thead><tr><th>Naziv</th><th>Aliasi</th><th>Grupa</th><th>J.M.</th><th>Cijena</th><th>Akcije</th></tr></thead><tbody>';
     filtered.forEach(a => {
         const idx = data.cjenovnik.indexOf(a);
         const aliasiStr = (a.aliasi && a.aliasi.length > 0) ? a.aliasi.join(', ') : '-';
-        const cijenaSafe = Number(a.cijena) || 0; // FIX
+        const cijenaSafe = Number(a.cijena) || 0;
         html += `<tr>
             <td>${a.naziv}</td>
             <td style="font-size:11px;color:#6f42c1;">${aliasiStr}</td>
             <td>${a.grupa || '-'}</td>
             <td>${a.jm || '-'}</td>
             <td style="font-weight:bold;color:#667eea;cursor:pointer;" onclick="urediArtikal(${idx})">${cijenaSafe.toFixed(3)} € ✏️</td>
-            <td>
-                <button class="btn btn-sm btn-info" onclick="urediArtikal(${idx})">✏️</button>
-                <button class="btn btn-sm btn-danger" onclick="obrisiArtikal(${idx})">🗑</button>
-            </td></tr>`;
+            <td><button class="btn btn-sm btn-info" onclick="urediArtikal(${idx})">✏️</button><button class="btn btn-sm btn-danger" onclick="obrisiArtikal(${idx})">🗑</button></td></tr>`;
     });
     html += '</tbody></table>';
     c.innerHTML = html;
@@ -1517,9 +1442,8 @@ async function sacuvajArtikal() {
     const cijena = parseFloat(document.getElementById('newArtikalCijena').value) || 0;
     const aliasiStr = document.getElementById('newArtikalAliasi').value.trim();
     const aliasi = aliasiStr ? aliasiStr.split(',').map(s => s.trim()).filter(s => s) : [];
-    if (editingArtikalIndex !== null) {
-        data.cjenovnik[editingArtikalIndex] = { naziv, grupa, jm, cijena, aliasi };
-    } else {
+    if (editingArtikalIndex !== null) { data.cjenovnik[editingArtikalIndex] = { naziv, grupa, jm, cijena, aliasi }; }
+    else {
         const existing = data.cjenovnik.findIndex(c => normalize(c.naziv) === normalize(naziv));
         if (existing >= 0) { if (!confirm('⚠️ Postoji. Prepisati?')) return; data.cjenovnik[existing] = { naziv, grupa, jm, cijena, aliasi }; }
         else data.cjenovnik.push({ naziv, grupa, jm, cijena, aliasi });
@@ -1556,10 +1480,7 @@ function ucitajCjenovnik(event) {
                 naziv = naziv.replace(/\s+/g, ' ').trim();
                 if (naziv.length < 2) { preskoceno++; continue; }
                 let cijena = 0, nadjenaCijena = false;
-                if (row[7] !== undefined && row[7] !== null && row[7] !== '') {
-                    const c = parseBroj(row[7]);
-                    if (c > 0) { cijena = c; nadjenaCijena = true; }
-                }
+                if (row[7] !== undefined && row[7] !== null && row[7] !== '') { const c = parseBroj(row[7]); if (c > 0) { cijena = c; nadjenaCijena = true; } }
                 if (!nadjenaCijena) {
                     for (let colIdx = 2; colIdx < row.length; colIdx++) {
                         const cellVal = row[colIdx];
@@ -1570,11 +1491,8 @@ function ucitajCjenovnik(event) {
                 }
                 if (!nadjenaCijena) { preskoceno++; continue; }
                 const existing = data.cjenovnik.findIndex(c => normalize(c.naziv) === normalize(naziv));
-                if (existing >= 0) {
-                    data.cjenovnik[existing].cijena = cijena;
-                    data.cjenovnik[existing].naziv = naziv;
-                    if (!data.cjenovnik[existing].aliasi) data.cjenovnik[existing].aliasi = [];
-                } else { data.cjenovnik.push({ naziv, grupa: '', jm: 'KOM.', cijena, aliasi: [] }); dodano++; }
+                if (existing >= 0) { data.cjenovnik[existing].cijena = cijena; data.cjenovnik[existing].naziv = naziv; if (!data.cjenovnik[existing].aliasi) data.cjenovnik[existing].aliasi = []; }
+                else { data.cjenovnik.push({ naziv, grupa: '', jm: 'KOM.', cijena, aliasi: [] }); dodano++; }
             }
             await saveToCloud();
             renderCjenovnik();
@@ -1589,7 +1507,12 @@ async function ocistiDuplikate() {
     if (data.cjenovnik.length === 0) { alert('Cjenovnik je prazan.'); return; }
     const originalCount = data.cjenovnik.length;
     const grupe = {};
-    data.cjenovnik.forEach((a, idx) => { const key = normalize(a.naziv); if (!key) return; if (!grupe[key]) grupe[key] = []; grupe[key].push({ artikal: a, originalIndex: idx }); });
+    data.cjenovnik.forEach((a, idx) => {
+        const key = normalize(a.naziv);
+        if (!key) return;
+        if (!grupe[key]) grupe[key] = [];
+        grupe[key].push({ artikal: a, originalIndex: idx });
+    });
     const duplikatiGrupe = Object.values(grupe).filter(g => g.length > 1);
     if (duplikatiGrupe.length === 0) { alert('✅ Nema duplikata!'); return; }
     let previewHtml = '<h3>🧹 Pronađeni duplikati</h3>';
@@ -1725,8 +1648,6 @@ async function potvrdiSpajanje() {
     window._spojiGrupe = null;
     alert(`✅ Spojeno ${spojeno}!`);
 }
-
-// ==================== RESET MAPIRANJA ====================
 async function resetujSvaMapiranja() {
     if (data.cjenovnik.length === 0) { alert('Prazan cjenovnik.'); return; }
     const brojAliasa = data.cjenovnik.reduce((sum, a) => sum + (a.aliasi || []).length, 0);
@@ -1745,9 +1666,7 @@ function exportData() {
     if (aktivniLokalId) {
         const lokal = getLokal(aktivniLokalId);
         info.innerHTML = lokal ? `<div class="info-box info-info">Lokal: <strong>${lokal.naziv}</strong> (izvoz cijelog backup-a)</div>` : '';
-    } else {
-        info.innerHTML = `<div class="info-box info-info">Izvoz svih podataka.</div>`;
-    }
+    } else { info.innerHTML = `<div class="info-box info-info">Izvoz svih podataka.</div>`; }
     showModal('exportModal');
 }
 function downloadBackup() {
@@ -1824,11 +1743,8 @@ function provjeriSifruZaManager() {
     const lokalId = document.getElementById('managerLokal').value;
     const lokal = getLokal(lokalId);
     if (!lokal) return;
-    if (lokalImaSifru(lokal) && !lokalJeOtkljucanSada(lokal)) {
-        zatraziSifru(lokalId, 'ulaz', () => { renderManager(); });
-    } else {
-        renderManager();
-    }
+    if (lokalImaSifru(lokal) && !lokalJeOtkljucanSada(lokal)) { zatraziSifru(lokalId, 'ulaz', () => { renderManager(); }); }
+    else { renderManager(); }
 }
 function renderManager() {
     const lokalId = document.getElementById('managerLokal').value;
@@ -1838,11 +1754,7 @@ function renderManager() {
     const c = document.getElementById('managerContent');
     if (!lokal) { c.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">Odaberi lokal.</p>'; return; }
     const popisi = (lokal.popisi || []).filter(p => p.godina === godina && p.sektor === sektor && !p.bezCijena);
-    if (popisi.length === 0) {
-        c.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">Nema popisa sa cijenama za odabrani period.</p>';
-        document.getElementById('btnOsvjezi').style.display = 'none';
-        return;
-    }
+    if (popisi.length === 0) { c.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">Nema popisa sa cijenama za odabrani period.</p>'; document.getElementById('btnOsvjezi').style.display = 'none'; return; }
     const sviArtikli = {};
     popisi.forEach(p => {
         (p.artikli || []).forEach(a => {
@@ -1884,9 +1796,7 @@ function renderManager() {
     if (bezCijene > 0) {
         html = `<div class="info-box info-warning">⚠️ ${bezCijene} artikala bez cijene u cjenovniku.</div>` + html;
         document.getElementById('btnOsvjezi').style.display = 'block';
-    } else {
-        document.getElementById('btnOsvjezi').style.display = 'none';
-    }
+    } else { document.getElementById('btnOsvjezi').style.display = 'none'; }
     c.innerHTML = html;
 }
 async function osvjeziCijeneUMenadzeru() {
