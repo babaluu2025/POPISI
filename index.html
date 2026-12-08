@@ -880,7 +880,7 @@ function ucitajExcel(event) {
     reader.readAsBinaryString(file);
 }
 
-// ==================== PREVIEW (OVO JE BIO KRIVAC) ====================
+// ==================== PREVIEW ====================
 function renderPreviewNovi() {
     const artikli = trenutniPopis.artikli;
     const bezCijena = popisBezCijena ? 0 : artikli.filter(a => !a.pronadjena && !a.iskljucen).length;
@@ -1746,59 +1746,104 @@ function provjeriSifruZaManager() {
     if (lokalImaSifru(lokal) && !lokalJeOtkljucanSada(lokal)) { zatraziSifru(lokalId, 'ulaz', () => { renderManager(); }); }
     else { renderManager(); }
 }
+
 function renderManager() {
     const lokalId = document.getElementById('managerLokal').value;
     const godina = parseInt(document.getElementById('managerGodina').value);
     const sektor = document.getElementById('managerSektor').value;
     const lokal = getLokal(lokalId);
     const c = document.getElementById('managerContent');
-    if (!lokal) { c.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">Odaberi lokal.</p>'; return; }
-    const popisi = (lokal.popisi || []).filter(p => p.godina === godina && p.sektor === sektor && !p.bezCijena);
-    if (popisi.length === 0) { c.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">Nema popisa sa cijenama za odabrani period.</p>'; document.getElementById('btnOsvjezi').style.display = 'none'; return; }
+    
+    if (!lokal) { 
+        c.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">Odaberi lokal.</p>'; 
+        return; 
+    }
+
+    // Uklonjeno `&& !p.bezCijena` - sada prikazuje i popise bez cijena
+    const popisi = (lokal.popisi || []).filter(p => p.godina === godina && p.sektor === sektor);
+
+    if (popisi.length === 0) {
+        c.innerHTML = '<p style="text-align:center;color:#999;padding:20px;">Nema popisa za odabrani period.</p>';
+        document.getElementById('btnOsvjezi').style.display = 'none';
+        return;
+    }
+
     const sviArtikli = {};
     popisi.forEach(p => {
         (p.artikli || []).forEach(a => {
             if (a.iskljucen) return;
             const key = normalize(a.naziv);
             if (!key) return;
-            if (!sviArtikli[key]) sviArtikli[key] = { naziv: a.naziv, jm: a.jm, poMjesecima: {}, cijena: toNum(a.cijena) };
+            
+            if (!sviArtikli[key]) {
+                sviArtikli[key] = { naziv: a.naziv, jm: a.jm, poMjesecima: {}, cijena: 0 };
+            }
+            
             const kol = toNum(a.visak) - toNum(a.manjak);
             sviArtikli[key].poMjesecima[p.mesec] = (sviArtikli[key].poMjesecima[p.mesec] || 0) + kol;
-            if (toNum(a.cijena) > 0) sviArtikli[key].cijena = toNum(a.cijena);
+            
+            // Cijenu uzmi samo ako popis nije "bezCijena"
+            if (!p.bezCijena && toNum(a.cijena) > 0) {
+                sviArtikli[key].cijena = toNum(a.cijena);
+            }
         });
     });
+
     const mjeseci = [...new Set(popisi.map(p => p.mesec))].sort((a, b) => a - b);
+    
     let html = '<table class="artikal-table" style="font-size:12px;"><thead><tr>';
     html += '<th>Naziv</th><th>J.M.</th><th>Cijena €</th>';
+    
     mjeseci.forEach(m => { html += `<th>${MESECI[m].slice(0, 3)}</th>`; });
-    html += '<th>Ukupno €</th></tr></thead><tbody>';
-    let ukupnoSve = 0;
+    
+    // Dodata kolona "Ukupno kom"
+    html += '<th>Ukupno kom</th><th>Ukupno €</th></tr></thead><tbody>';
+    
+    let ukupnoSveCijena = 0;
     let bezCijene = 0;
     const sortirani = Object.values(sviArtikli).sort((a, b) => a.naziv.localeCompare(b.naziv));
+    
     sortirani.forEach(a => {
         const cijenaSafe = Number(a.cijena) || 0;
         if (cijenaSafe === 0) bezCijene++;
+        
         let ukupnoKol = 0;
         html += `<tr>`;
         html += `<td>${a.naziv}</td><td>${a.jm || ''}</td>`;
         html += `<td>${cijenaSafe > 0 ? cijenaSafe.toFixed(3) : '<span style="color:red;">—</span>'}</td>`;
+        
         mjeseci.forEach(m => {
             const v = a.poMjesecima[m] || 0;
             ukupnoKol += v;
             html += `<td style="text-align:right;color:${bojaVrijednosti(v)};">${v !== 0 ? (v > 0 ? '+' : '') + formatBroj(v) : '-'}</td>`;
         });
+        
         const vrUkupno = ukupnoKol * cijenaSafe;
-        ukupnoSve += vrUkupno;
+        ukupnoSveCijena += vrUkupno;
+        
+        // Prikaz ukupne količine (kom) prije ukupne cijene
+        html += `<td style="text-align:right;font-weight:bold;color:${bojaVrijednosti(ukupnoKol)};">${ukupnoKol !== 0 ? (ukupnoKol > 0 ? '+' : '') + formatBroj(ukupnoKol) : '0'}</td>`;
         html += `<td style="text-align:right;font-weight:bold;color:${bojaVrijednosti(vrUkupno)};">${vrUkupno.toFixed(2)}</td></tr>`;
     });
-    html += `<tr class="total-row"><td colspan="${3 + mjeseci.length}" style="text-align:right;">UKUPNO:</td><td style="color:${bojaVrijednosti(ukupnoSve)};">${ukupnoSve.toFixed(2)} €</td></tr>`;
+
+    // Prilagođen colspan zbog dodane kolone
+    html += `<tr class="total-row"><td colspan="${3 + mjeseci.length + 1}" style="text-align:right;">UKUPNO:</td><td style="color:${bojaVrijednosti(ukupnoSveCijena)};">${ukupnoSveCijena.toFixed(2)} €</td></tr>`;
     html += '</tbody></table>';
-    if (bezCijene > 0) {
-        html = `<div class="info-box info-warning">⚠️ ${bezCijene} artikala bez cijene u cjenovniku.</div>` + html;
-        document.getElementById('btnOsvjezi').style.display = 'block';
-    } else { document.getElementById('btnOsvjezi').style.display = 'none'; }
+
+    // Ažurirano upozorenje
+    const imaBezCijena = popisi.some(p => p.bezCijena);
+    if (bezCijene > 0 || imaBezCijena) {
+        let warnText = '';
+        if (imaBezCijena) warnText += `ℹ️ Uključeni su popisi bez cijena (nemaju uticaj na sumu €).<br>`;
+        if (bezCijene > 0) warnText += `⚠️ ${bezCijene} artikala nema cijenu u cjenovniku.`;
+        html = `<div class="info-box info-warning">${warnText}</div>` + html;
+    }
+    
+    document.getElementById('btnOsvjezi').style.display = bezCijene > 0 ? 'block' : 'none';
+    
     c.innerHTML = html;
 }
+
 async function osvjeziCijeneUMenadzeru() {
     const lokalId = document.getElementById('managerLokal').value;
     const godina = parseInt(document.getElementById('managerGodina').value);
